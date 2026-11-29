@@ -25,12 +25,13 @@ def adb_shell(cmd):
 
 
 def dump_xml():
-    """uiautomator dump with retries — the first dump often returns a null root."""
+    """uiautomator dump to a file + cat — on API34 the dump goes to a file, not stdout."""
     r = subprocess.CompletedProcess(["adb"], 1, b"", b"never-ran")
     last = b""
     for _ in range(6):
+        sh("adb", "exec-out", "uiautomator", "dump", "/sdcard/wd.xml", check=False)
         r = subprocess.run(
-            ["adb", "exec-out", "uiautomator", "dump"], capture_output=True
+            ["adb", "exec-out", "cat", "/sdcard/wd.xml"], capture_output=True
         )
         last = r.stdout
         try:
