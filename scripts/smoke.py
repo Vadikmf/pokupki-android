@@ -24,27 +24,40 @@ def adb_shell(cmd):
     return sh("adb", "shell", cmd, check=False).stdout
 
 
+def dump_xml():
+    """uiautomator dump with retries — the first dump often returns a null root."""
+    r = subprocess.CompletedProcess(["adb"], 1, b"", b"never-ran")
+    last = b""
+    for _ in range(6):
+        r = subprocess.run(
+            ["adb", "exec-out", "uiautomator", "dump"], capture_output=True
+        )
+        last = r.stdout
+        try:
+            root = ET.fromstring(last)
+            if len(list(root.iter("node"))) >= 5:
+                return root
+        except ET.ParseError:
+            pass
+        time.sleep(2)
+    print(
+        f"DUMP FAIL rc={r.returncode} err={r.stderr[:200]!r} out={last[:200]!r}",
+        flush=True,
+    )
+    return None
+
+
 def dump_all_text():
-    out = subprocess.run(
-        ["adb", "exec-out", "uiautomator", "dump"], capture_output=True
-    ).stdout
-    try:
-        root = ET.fromstring(out)
-    except ET.ParseError:
+    root = dump_xml()
+    if root is None:
         return "", []
     texts = [n.get("text") or "" for n in root.iter("node") if n.get("text")]
-    return out.decode("utf-8", "replace"), texts
+    return ET.tostring(root, encoding="unicode"), texts
 
 
 def nodes():
-    out = subprocess.run(
-        ["adb", "exec-out", "uiautomator", "dump"], capture_output=True
-    ).stdout
-    try:
-        root = ET.fromstring(out)
-    except ET.ParseError:
-        return []
-    return list(root.iter("node"))
+    root = dump_xml()
+    return [] if root is None else list(root.iter("node"))
 
 
 def find(*, text=None, desc=None, cls=None, checkable=None, clickable=None):
