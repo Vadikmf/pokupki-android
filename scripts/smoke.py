@@ -184,7 +184,7 @@ def main():
     time.sleep(1.5)
     shot("04_row")
     expect("Milk", "список Купить")
-    expect("1,2 кг", "подпись веса")
+    expect("1,20 кг", "подпись веса")
     expect("89", "цена/сумма")
 
     if not tap("отметить купленной", desc="toggle"):
