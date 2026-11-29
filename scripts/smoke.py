@@ -97,6 +97,11 @@ def tap(label, **query):
 
 def type_text(s):
     adb_shell(f"input text {s}")
+
+
+def close_keyboard():
+    adb_shell("input keyevent 111")  # ESC closes the IME
+    time.sleep(0.6)
     time.sleep(0.6)
 
 
@@ -130,7 +135,9 @@ def main():
     shot("02_sheet")
     expect("Новая позиция", "форма добавления")
 
-    name_field = find(text="Например: Молоко") or find(cls="EditText")
+    name_field = find(text="Например: Молоко")
+    if name_field is None:
+        name_field = find(cls="EditText")
     if name_field is None:
         FAILS.append("не найдено поле названия")
     else:
@@ -152,13 +159,20 @@ def main():
         time.sleep(0.8)
         type_text("1.2")
     tap("единица кг", text="кг")
+    close_keyboard()
 
     price_field = find(text="Например: 89")
+    if price_field is None:
+        # sheet taller than viewport: scroll it up, then look again
+        adb_shell("input swipe 1280 900 1280 500 400")
+        time.sleep(0.8)
+        price_field = find(text="Например: 89")
     if price_field is not None:
         x, y = center(price_field)
         adb_shell(f"input tap {x} {y}")
         time.sleep(0.8)
         type_text("89")
+    close_keyboard()
     shot("03_filled")
 
     if not tap("сохранить", text="Добавить"):
