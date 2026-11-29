@@ -7,6 +7,8 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -28,3 +30,12 @@ jobs:
           name: shopping-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      # Dev builds as a rolling pre-release: artifacts live on objects.githubusercontent.com,
+      # which some networks can reach even when Actions' Azure blob storage is blocked.
+      - name: Publish to rolling dev release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create dev-builds --title "Dev builds" --prerelease --notes "Latest debug build (auto-updated on every push)" 2>/dev/null || true
+          gh release upload dev-builds app/build/outputs/apk/debug/app-debug.apk --clobber
