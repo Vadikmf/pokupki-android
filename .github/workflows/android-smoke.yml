@@ -49,18 +49,24 @@ jobs:
         run: |
           set -euo pipefail
           ls -l /dev/kvm
-          nohup emulator -avd smoke -no-window -no-audio -no-boot-anim \
+          emulator -accel-check || true
+          adb start-server
+          nohup emulator -avd smoke -verbose -no-window -no-audio -no-boot-anim \
             -gpu swiftshader_indirect -no-snapshot -camera-back none -camera-front none \
-            -qemu -m 3072 >/dev/null 2>&1 &
-          adb wait-for-device
+            -qemu -m 3072 > emulator.log 2>&1 &
+          if ! timeout 300 adb wait-for-device; then
+            echo "ADB WAIT TIMED OUT"; tail -n 150 emulator.log; exit 1
+          fi
           boot=""
-          for i in $(seq 1 150); do
+          for i in $(seq 1 120); do
             boot=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
             [ "$boot" = "1" ] && break
-            sleep 2
+            sleep 3
           done
           echo "boot_completed=$boot"
-          [ "$boot" = "1" ]
+          if [ "$boot" != "1" ]; then
+            echo "BOOT TIMED OUT"; tail -n 150 emulator.log; exit 1
+          fi
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
@@ -81,4 +87,12 @@ jobs:
         with:
           name: emulator-shots
           path: emulator_shots/
+          if-no-files-found: warn
+
+      - name: Upload emulator boot log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-boot-log
+          path: emulator.log
           if-no-files-found: warn
