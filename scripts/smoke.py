@@ -100,9 +100,9 @@ def type_text(s):
 
 
 def close_keyboard():
-    adb_shell("input keyevent 111")  # ESC closes the IME
-    time.sleep(0.6)
-    time.sleep(0.6)
+    # BACK dismisses the IME (it gets back first); ESC is ignored by some IMEs
+    adb_shell("input keyevent 4")
+    time.sleep(0.8)
 
 
 def shot(name):
@@ -173,6 +173,9 @@ def main():
         time.sleep(0.8)
         type_text("89")
     close_keyboard()
+    # fully expand the bottom sheet so the action row is on screen
+    adb_shell("input swipe 1280 400 1280 150 300")
+    time.sleep(0.8)
     shot("03_filled")
 
     if not tap("сохранить", text="Добавить"):
