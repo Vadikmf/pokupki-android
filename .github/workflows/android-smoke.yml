@@ -35,8 +35,9 @@ jobs:
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
           sdkmanager "platform-tools" "emulator" "platforms;android-34" \
             "system-images;android-34;google_apis;x86_64" >/dev/null
-          avdmanager create avd -n smoke \
+          echo no | avdmanager create avd -n smoke \
             -k "system-images;android-34;google_apis;x86_64" -d pixel_tablet --force
+          avdmanager list avd
           {
             echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
             echo "ANDROID_HOME=$ANDROID_SDK_ROOT"
@@ -48,8 +49,10 @@ jobs:
       - name: Boot emulator (tablet profile)
         run: |
           set -euo pipefail
+          sudo chmod 666 /dev/kvm
           ls -l /dev/kvm
-          emulator -accel-check || true
+          emulator -accel-check
+          emulator -list-avds | grep -qx smoke || { echo "AVD MISSING"; exit 1; }
           adb start-server
           nohup emulator -avd smoke -verbose -no-window -no-audio -no-boot-anim \
             -gpu swiftshader_indirect -no-snapshot -camera-back none -camera-front none \
@@ -79,7 +82,7 @@ jobs:
       - name: Dump crash log on failure
         if: failure()
         run: |
-          adb logcat -d -s AndroidRuntime:E ActivityTaskManager:I System.err:W Pokupki:V | tail -n 200 || true
+          timeout 60 adb logcat -d -s AndroidRuntime:E ActivityTaskManager:I System.err:W Pokupki:V | tail -n 200 || true
 
       - name: Upload emulator screenshots
         if: always()
